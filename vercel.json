@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/backend/:path*",
+      "destination": "http://62.72.13.40:8100/:path*"
+    }
+  ]
+}

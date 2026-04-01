@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rendercv/rendercv/refs/tags/v2.7/schema.json
+cv:
+  name: lol
+  headline: null
+  location: null
+  email: null
+  phone: null
+  website: null
+  social_networks:
+    - network: LinkedIn
+      username: nithinjambula
+  sections:
+design:
+  theme: classic
+locale:
+  language: english
+settings:
+  current_date: today

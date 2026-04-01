@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RenderCV — Resume Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a18;
+    --ink-2: #4a4a46;
+    --ink-3: #9a9a96;
+    --cream: #f7f4ee;
+    --cream-2: #ede9e0;
+    --cream-3: #ddd9ce;
+    --gold: #b07d2a;
+    --gold-light: #f0deb0;
+    --green: #2a5c3e;
+    --green-light: #dff0e6;
+    --red: #8b2222;
+    --red-light: #f5e0e0;
+    --radius: 4px;
+    --radius-lg: 10px;
+    --font-display: 'DM Serif Display', serif;
+    --font-ui: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  html { font-size: 16px; }
+  body {
+    font-family: var(--font-ui);
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  header {
+    border-bottom: 1px solid var(--cream-3);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    background: var(--cream);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { font-family: var(--font-display); font-size: 1.4rem; color: var(--ink); letter-spacing: -0.02em; }
+  .logo span { color: var(--gold); font-style: italic; }
+  .header-badge { font-size: 11px; font-family: var(--font-mono); background: var(--ink); color: var(--cream); padding: 3px 10px; border-radius: 2px; letter-spacing: 0.05em; }
+
+  .app { display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 60px); }
+
+  .sidebar {
+    border-right: 1px solid var(--cream-3);
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    background: var(--cream);
+    position: sticky;
+    top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .sidebar-title { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; color: var(--ink); }
+  .sidebar-sub { font-size: 13px; color: var(--ink-2); margin-top: 4px; line-height: 1.5; }
+
+  .step-indicator { display: flex; flex-direction: column; gap: 0; }
+  .step { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; position: relative; }
+  .step:not(:last-child)::after { content: ''; position: absolute; left: 11px; top: 34px; bottom: 0; width: 1px; background: var(--cream-3); }
+  .step-num { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--cream-3); display: flex; align-items: center; justify-content: center; font-size: 11px; font-family: var(--font-mono); color: var(--ink-3); flex-shrink: 0; background: var(--cream); transition: all 0.2s; }
+  .step.active .step-num { border-color: var(--gold); color: var(--gold); background: var(--gold-light); }
+  .step.done .step-num { border-color: var(--green); background: var(--green-light); color: var(--green); }
+  .step-label { font-size: 13px; font-weight: 500; color: var(--ink-3); padding-top: 3px; }
+  .step.active .step-label { color: var(--ink); }
+  .step.done .step-label { color: var(--ink-2); }
+
+  .name-card { background: var(--cream-2); border: 1px solid var(--cream-3); border-radius: var(--radius-lg); padding: 1.25rem; }
+  .name-card label { display: block; font-size: 12px; font-family: var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .name-input-row { display: flex; gap: 8px; }
+  .name-card input[type="text"] { flex: 1; font-family: var(--font-ui); font-size: 15px; padding: 9px 12px; border: 1px solid var(--cream-3); border-radius: var(--radius); background: var(--cream); color: var(--ink); outline: none; transition: border-color 0.2s; }
+  .name-card input[type="text"]:focus { border-color: var(--gold); }
+
+  .btn { font-family: var(--font-ui); font-size: 13px; font-weight: 500; padding: 9px 16px; border-radius: var(--radius); border: none; cursor: pointer; transition: all 0.15s; letter-spacing: 0.02em; }
+  .btn-primary { background: var(--ink); color: var(--cream); }
+  .btn-primary:hover { background: #2d2d2a; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-gold { background: var(--gold); color: #fff; }
+  .btn-gold:hover { background: #966a20; }
+  .btn-outline { background: transparent; color: var(--ink-2); border: 1px solid var(--cream-3); }
+  .btn-outline:hover { border-color: var(--ink-2); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  .downloads-panel { background: var(--green-light); border: 1px solid #b8dcca; border-radius: var(--radius-lg); padding: 1.25rem; display: none; }
+  .downloads-panel.show { display: block; }
+  .downloads-title { font-size: 12px; font-family: var(--font-mono); color: var(--green); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+  .download-links { display: flex; flex-direction: column; gap: 6px; }
+  .download-link { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #fff; border-radius: var(--radius); border: 1px solid #c5ddd1; text-decoration: none; color: var(--ink); font-size: 13px; transition: border-color 0.15s; }
+  .download-link:hover { border-color: var(--green); }
+  .dl-ext { font-family: var(--font-mono); font-size: 11px; color: var(--green); background: var(--green-light); padding: 2px 7px; border-radius: 2px; }
+
+  .main { padding: 2rem 2.5rem; overflow-y: auto; }
+  .main-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+  .main-title { font-family: var(--font-display); font-size: 1.8rem; color: var(--ink); }
+  .resume-name-tag { font-family: var(--font-mono); font-size: 13px; background: var(--gold-light); color: var(--gold); padding: 4px 12px; border-radius: 2px; display: none; }
+  .resume-name-tag.show { display: inline-block; }
+
+  .section-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--cream-3); margin-bottom: 2rem; overflow-x: auto; }
+  .tab { font-family: var(--font-ui); font-size: 13px; font-weight: 500; padding: 10px 18px; border: none; background: none; cursor: pointer; color: var(--ink-3); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: all 0.15s; }
+  .tab:hover { color: var(--ink-2); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+  .form-section { display: none; }
+  .form-section.active { display: block; }
+  .section-heading { font-family: var(--font-display); font-size: 1.25rem; margin-bottom: 1.5rem; color: var(--ink); }
+
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+  .field-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .field-grid.cols-1 { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.span-2 { grid-column: span 2; }
+
+  .field label { font-size: 12px; font-family: var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .field input[type="text"], .field input[type="email"], .field input[type="url"], .field textarea, .field select { font-family: var(--font-ui); font-size: 14px; padding: 9px 12px; border: 1px solid var(--cream-3); border-radius: var(--radius); background: var(--cream); color: var(--ink); outline: none; transition: border-color 0.2s; width: 100%; }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--ink-2); }
+  .field textarea { resize: vertical; min-height: 80px; }
+
+  .entry-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
+  .entry-card { background: var(--cream-2); border: 1px solid var(--cream-3); border-radius: var(--radius-lg); overflow: hidden; }
+  .entry-card-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; cursor: pointer; user-select: none; }
+  .entry-card-header:hover { background: var(--cream-3); }
+  .entry-title-text { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .entry-sub-text { font-size: 12px; color: var(--ink-3); font-family: var(--font-mono); margin-top: 2px; }
+  .entry-actions { display: flex; gap: 6px; align-items: center; }
+  .entry-body { padding: 16px; border-top: 1px solid var(--cream-3); display: none; }
+  .entry-body.open { display: block; }
+
+  .remove-btn { font-size: 12px; color: var(--red); background: none; border: 1px solid var(--red-light); border-radius: var(--radius); padding: 4px 10px; cursor: pointer; font-family: var(--font-ui); transition: background 0.15s; }
+  .remove-btn:hover { background: var(--red-light); }
+
+  .add-entry-btn { font-family: var(--font-ui); font-size: 13px; font-weight: 500; color: var(--gold); background: none; border: 1.5px dashed var(--gold); border-radius: var(--radius-lg); padding: 10px; width: 100%; cursor: pointer; transition: background 0.15s; }
+  .add-entry-btn:hover { background: var(--gold-light); }
+
+  .highlights-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .highlight-row { display: flex; gap: 6px; align-items: center; }
+  .highlight-row input[type="text"] { flex: 1; font-family: var(--font-ui); font-size: 13px; padding: 7px 10px; border: 1px solid var(--cream-3); border-radius: var(--radius); background: var(--cream); color: var(--ink); outline: none; }
+  .highlight-row input:focus { border-color: var(--ink-2); }
+  .rm-highlight { background: none; border: none; color: var(--ink-3); cursor: pointer; font-size: 16px; padding: 0 4px; line-height: 1; }
+  .rm-highlight:hover { color: var(--red); }
+  .add-highlight-btn { font-size: 12px; color: var(--ink-3); background: none; border: none; cursor: pointer; font-family: var(--font-ui); padding: 4px 0; text-align: left; }
+  .add-highlight-btn:hover { color: var(--gold); }
+
+  .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .theme-option { position: relative; }
+  .theme-option input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .theme-option label { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border: 1.5px solid var(--cream-3); border-radius: var(--radius-lg); cursor: pointer; font-size: 12px; color: var(--ink-2); font-family: var(--font-mono); transition: all 0.15s; }
+  .theme-option input:checked + label { border-color: var(--gold); background: var(--gold-light); color: var(--gold); }
+  .theme-swatch { width: 40px; height: 28px; border-radius: 4px; border: 1px solid var(--cream-3); }
+
+  .status-bar { position: fixed; bottom: 1.5rem; right: 2rem; background: var(--ink); color: var(--cream); font-family: var(--font-mono); font-size: 12px; padding: 10px 18px; border-radius: var(--radius-lg); opacity: 0; transform: translateY(10px); transition: all 0.3s; pointer-events: none; z-index: 200; max-width: 360px; }
+  .status-bar.show { opacity: 1; transform: translateY(0); }
+  .status-bar.error { background: var(--red); }
+  .status-bar.success { background: var(--green); }
+
+  .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(247,244,238,0.88); z-index: 300; align-items: center; justify-content: center; flex-direction: column; gap: 1rem; }
+  .loading-overlay.show { display: flex; }
+  .spinner { width: 32px; height: 32px; border: 2px solid var(--cream-3); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-family: var(--font-mono); font-size: 13px; color: var(--ink-2); }
+
+  .submit-row { display: flex; gap: 10px; padding-top: 2rem; border-top: 1px solid var(--cream-3); margin-top: 2rem; align-items: center; }
+  .overwrite-check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin-left: auto; cursor: pointer; }
+  .overwrite-check input { cursor: pointer; }
+
+  .empty-state { text-align: center; padding: 5rem 2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+  .empty-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--cream-2); border: 1px solid var(--cream-3); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .empty-title { font-family: var(--font-display); font-size: 1.4rem; color: var(--ink); }
+  .empty-sub { font-size: 14px; color: var(--ink-3); max-width: 280px; }
+
+  .hint { font-size: 11px; color: var(--ink-3); margin-top: 6px; }
+
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--cream-3); }
+    .field-grid { grid-template-columns: 1fr; }
+    .field.span-2 { grid-column: span 1; }
+    .main { padding: 1.5rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Render<span>CV</span></div>
+  <div class="header-badge">v1.0 · API</div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-title">Build your resume</div>
+      <div class="sidebar-sub">Fill in your details section by section, then generate a polished PDF.</div>
+    </div>
+
+    <div class="name-card">
+      <label>Resume identifier</label>
+      <div class="name-input-row">
+        <input type="text" id="resume-name-input" placeholder="e.g. john_doe" />
+        <button class="btn btn-primary" onclick="setName()">Set</button>
+      </div>
+      <div class="hint">Used as the filename. Letters, numbers, hyphens only.</div>
+    </div>
+
+    <div class="step-indicator">
+      <div class="step active" id="step-1">
+        <div class="step-num">1</div>
+        <div><div class="step-label">Set resume name</div></div>
+      </div>
+      <div class="step" id="step-2">
+        <div class="step-num">2</div>
+        <div><div class="step-label">Fill in your details</div></div>
+      </div>
+      <div class="step" id="step-3">
+        <div class="step-num">3</div>
+        <div><div class="step-label">Choose theme & generate</div></div>
+      </div>
+      <div class="step" id="step-4">
+        <div class="step-num">4</div>
+        <div><div class="step-label">Download files</div></div>
+      </div>
+    </div>
+
+    <div class="downloads-panel" id="downloads-panel">
+      <div class="downloads-title">Ready to download</div>
+      <div class="download-links" id="download-links"></div>
+    </div>
+
+    <button class="btn btn-outline btn-sm" onclick="loadSample()" style="margin-top:auto;">
+      Load sample data
+    </button>
+  </aside>
+
+  <main class="main">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">📄</div>
+      <div class="empty-title">Start with a name</div>
+      <div class="empty-sub">Enter a resume identifier in the left panel to begin filling in your details.</div>
+    </div>
+
+    <div id="form-area" style="display:none;">
+      <div class="main-header">
+        <div class="main-title">Resume details</div>
+        <span class="resume-name-tag show" id="name-tag"></span>
+      </div>
+
+      <div class="section-tabs">
+        <button class="tab active" onclick="switchTab('basics', this)">Basics</button>
+        <button class="tab" onclick="switchTab('education', this)">Education</button>
+        <button class="tab" onclick="switchTab('experience', this)">Experience</button>
+        <button class="tab" onclick="switchTab('projects', this)">Projects</button>
+        <button class="tab" onclick="switchTab('publications', this)">Publications</button>
+        <button class="tab" onclick="switchTab('skills', this)">Skills</button>
+        <button class="tab" onclick="switchTab('honors', this)">Honors</button>
+        <button class="tab" onclick="switchTab('patents', this)">Patents</button>
+        <button class="tab" onclick="switchTab('talks', this)">Talks</button>
+        <button class="tab" onclick="switchTab('design', this)">Design</button>
+      </div>
+
+      <!-- BASICS -->
+      <div class="form-section active" id="sec-basics">
+        <div class="section-heading">Personal information</div>
+        <div class="field-grid">
+          <div class="field"><label>Full name *</label><input type="text" id="cv-name" placeholder="John Doe" /></div>
+          <div class="field"><label>Headline</label><input type="text" id="cv-headline" placeholder="Senior Software Engineer" /></div>
+          <div class="field"><label>Location</label><input type="text" id="cv-location" placeholder="San Francisco, CA" /></div>
+          <div class="field"><label>Email</label><input type="email" id="cv-email" placeholder="john@example.com" /></div>
+          <div class="field"><label>Phone</label><input type="text" id="cv-phone" placeholder="+1 555 000 0000" /></div>
+          <div class="field"><label>Website</label><input type="url" id="cv-website" placeholder="https://yoursite.com" /></div>
+          <div class="field"><label>LinkedIn username</label><input type="text" id="cv-linkedin" placeholder="johndoe" /></div>
+          <div class="field"><label>GitHub username</label><input type="text" id="cv-github" placeholder="johndoe" /></div>
+        </div>
+      </div>
+
+      <!-- EDUCATION -->
+      <div class="form-section" id="sec-education">
+        <div class="section-heading">Education</div>
+        <div class="entry-list" id="education-list"></div>
+        <button class="add-entry-btn" onclick="addEducation()">+ Add education entry</button>
+      </div>
+
+      <!-- EXPERIENCE -->
+      <div class="form-section" id="sec-experience">
+        <div class="section-heading">Experience</div>
+        <div class="entry-list" id="experience-list"></div>
+        <button class="add-entry-btn" onclick="addExperience()">+ Add experience entry</button>
+      </div>
+
+      <!-- PROJECTS -->
+      <div class="form-section" id="sec-projects">
+        <div class="section-heading">Projects</div>
+        <div class="entry-list" id="projects-list"></div>
+        <button class="add-entry-btn" onclick="addProject()">+ Add project</button>
+      </div>
+
+      <!-- PUBLICATIONS -->
+      <div class="form-section" id="sec-publications">
+        <div class="section-heading">Publications</div>
+        <div class="entry-list" id="publications-list"></div>
+        <button class="add-entry-btn" onclick="addPublication()">+ Add publication</button>
+      </div>
+
+      <!-- SKILLS -->
+      <div class="form-section" id="sec-skills">
+        <div class="section-heading">Skills</div>
+        <div class="entry-list" id="skills-list"></div>
+        <button class="add-entry-btn" onclick="addSkill()">+ Add skill group</button>
+      </div>
+
+      <!-- HONORS -->
+      <div class="form-section" id="sec-honors">
+        <div class="section-heading">Selected honors</div>
+        <div class="entry-list" id="honors-list"></div>
+        <button class="add-entry-btn" onclick="addHonor()">+ Add honor / award</button>
+      </div>
+
+      <!-- PATENTS -->
+      <div class="form-section" id="sec-patents">
+        <div class="section-heading">Patents</div>
+        <div class="entry-list" id="patents-list"></div>
+        <button class="add-entry-btn" onclick="addPatent()">+ Add patent</button>
+      </div>
+
+      <!-- TALKS -->
+      <div class="form-section" id="sec-talks">
+        <div class="section-heading">Invited talks</div>
+        <div class="entry-list" id="talks-list"></div>
+        <button class="add-entry-btn" onclick="addTalk()">+ Add talk</button>
+      </div>
+
+      <!-- DESIGN -->
+      <div class="form-section" id="sec-design">
+        <div class="section-heading">Theme & design</div>
+        <div class="theme-grid">
+          <div class="theme-option">
+            <input type="radio" name="theme" id="t-classic" value="classic" checked />
+            <label for="t-classic">
+              <div class="theme-swatch" style="background:#fff;border:1px solid #ddd;"></div>classic
+            </label>
+          </div>
+          <div class="theme-option">
+            <input type="radio" name="theme" id="t-engineeringresumes" value="engineeringresumes" />
+            <label for="t-engineeringresumes">
+              <div class="theme-swatch" style="background:#eef2ff;"></div>engineering
+            </label>
+          </div>
+          <div class="theme-option">
+            <input type="radio" name="theme" id="t-sb2nov" value="sb2nov" />
+            <label for="t-sb2nov">
+              <div class="theme-swatch" style="background:#f0fdf4;"></div>sb2nov
+            </label>
+          </div>
+          <div class="theme-option">
+            <input type="radio" name="theme" id="t-moderncv" value="moderncv" />
+            <label for="t-moderncv">
+              <div class="theme-swatch" style="background:#fff7ed;"></div>moderncv
+            </label>
+          </div>
+          <div class="theme-option">
+            <input type="radio" name="theme" id="t-toklat" value="toklat" />
+            <label for="t-toklat">
+              <div class="theme-swatch" style="background:#faf5ff;"></div>toklat
+            </label>
+          </div>
+          <div class="theme-option">
+            <input type="radio" name="theme" id="t-yusuf" value="yusuf" />
+            <label for="t-yusuf">
+              <div class="theme-swatch" style="background:#eff6ff;"></div>yusuf
+            </label>
+          </div>
+        </div>
+        <div class="hint" style="margin-top:0;">Theme affects layout, typography, and color scheme of the output PDF.</div>
+      </div>
+
+      <div class="submit-row">
+        <button class="btn btn-gold" style="padding:12px 32px;font-size:15px;border-radius:var(--radius-lg);" onclick="generateResume()">
+          Generate resume
+        </button>
+        <label class="overwrite-check">
+          <input type="checkbox" id="overwrite-check" />
+          Overwrite if exists
+        </label>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Rendering your resume...</div>
+</div>
+
+<div class="status-bar" id="status-bar"></div>
+
+<script>
+  const API_BASE = window.location.hostname.endsWith('vercel.app') ? '/backend' : window.location.origin;
+  let resumeName = '';
+
+  function joinApi(path) {
+    const base = API_BASE.replace(/\/$/, '');
+    const suffix = path.startsWith('/') ? path : `/${path}`;
+    return `${base}${suffix}`;
+  }
+
+  function normalizeDownloadUrl(rawUrl) {
+    if (!rawUrl) return rawUrl;
+
+    // On Vercel, force downloads through the proxy prefix to avoid mixed-content blocks.
+    if (API_BASE.startsWith('/')) {
+      try {
+        const parsed = new URL(rawUrl, window.location.origin);
+        return joinApi(`${parsed.pathname}${parsed.search}`);
+      } catch {
+        return rawUrl.startsWith('/') ? joinApi(rawUrl) : rawUrl;
+      }
+    }
+
+    return rawUrl;
+  }
+
+  function setName() {
+    const val = document.getElementById('resume-name-input').value.trim();
+    if (!val) { showStatus('Enter a name first.', 'error'); return; }
+    resumeName = val;
+    document.getElementById('name-tag').textContent = val;
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('form-area').style.display = 'block';
+    document.getElementById('step-1').classList.remove('active');
+    document.getElementById('step-1').classList.add('done');
+    document.getElementById('step-2').classList.add('active');
+    showStatus('Name set — fill in your details.', 'success');
+  }
+
+  function switchTab(id, el) {
+    document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('sec-' + id).classList.add('active');
+    el.classList.add('active');
+  }
+
+  let statusTimer;
+  function showStatus(msg, type = '') {
+    const bar = document.getElementById('status-bar');
+    bar.textContent = msg;
+    bar.className = 'status-bar show' + (type ? ' ' + type : '');
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => bar.classList.remove('show'), 3500);
+  }
+
+  let counters = {};
+  function nextId(type) { counters[type] = (counters[type] || 0) + 1; return type + '_' + counters[type]; }
+
+  function esc(s) { return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function makeHighlights(id, items = []) {
+    const rows = items.map((h, i) => hlRow(id, i, h)).join('');
+    return `<div class="highlights-list" id="hl-${id}">${rows}</div><button class="add-highlight-btn" onclick="addHighlight('${id}')">+ add bullet point</button>`;
+  }
+
+  function hlRow(lid, idx, val = '') {
+    return `<div class="highlight-row"><input type="text" value="${esc(val)}" placeholder="Highlight..." /><button class="rm-highlight" onclick="this.parentElement.remove()">×</button></div>`;
+  }
+
+  function addHighlight(lid) {
+    document.getElementById('hl-' + lid).insertAdjacentHTML('beforeend', hlRow(lid, 99));
+  }
+
+  function getHighlights(lid) {
+    const el = document.getElementById('hl-' + lid);
+    if (!el) return [];
+    return Array.from(el.querySelectorAll('input')).map(i => i.value.trim()).filter(Boolean);
+  }
+
+  function addEntry(containerId, id, title, body) {
+    const list = document.getElementById(containerId);
+    const div = document.createElement('div');
+    div.className = 'entry-card';
+    div.id = 'entry-' + id;
+    div.innerHTML = `
+      <div class="entry-card-header" onclick="toggleEntry('${id}')">
+        <div>
+          <div class="entry-title-text" id="etitle-${id}">${esc(title)}</div>
+        </div>
+        <div class="entry-actions">
+          <button class="remove-btn" onclick="event.stopPropagation();document.getElementById('entry-${id}').remove()">Remove</button>
+        </div>
+      </div>
+      <div class="entry-body open" id="ebody-${id}">${body}</div>
+    `;
+    list.appendChild(div);
+  }
+
+  function toggleEntry(id) { document.getElementById('ebody-' + id).classList.toggle('open'); }
+  function updateTitle(id, val) { const el = document.getElementById('etitle-' + id); if (el) el.textContent = val || 'Untitled'; }
+
+  function fi(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+  /* Education */
+  function addEducation(d = {}) {
+    const id = nextId('edu');
+    addEntry('education-list', id, d.institution || 'New entry', `
+      <div class="field-grid">
+        <div class="field span-2"><label>Institution *</label><input type="text" id="${id}-inst" value="${esc(d.institution)}" placeholder="Princeton University" oninput="updateTitle('${id}',this.value)" /></div>
+        <div class="field"><label>Degree</label><input type="text" id="${id}-deg" value="${esc(d.degree)}" placeholder="PhD" /></div>
+        <div class="field"><label>Field / Area</label><input type="text" id="${id}-area" value="${esc(d.area)}" placeholder="Computer Science" /></div>
+        <div class="field"><label>Start date</label><input type="text" id="${id}-start" value="${esc(d.start_date)}" placeholder="2018-09" /></div>
+        <div class="field"><label>End date</label><input type="text" id="${id}-end" value="${esc(d.end_date)}" placeholder="2023-05" /></div>
+        <div class="field span-2"><label>Location</label><input type="text" id="${id}-loc" value="${esc(d.location)}" placeholder="Princeton, NJ" /></div>
+      </div>
+      <div class="field"><label>Highlights</label>${makeHighlights(id, d.highlights)}</div>
+    `);
+  }
+
+  /* Experience */
+  function addExperience(d = {}) {
+    const id = nextId('exp');
+    addEntry('experience-list', id, d.company || 'New entry', `
+      <div class="field-grid">
+        <div class="field"><label>Company *</label><input type="text" id="${id}-co" value="${esc(d.company)}" placeholder="Nexus AI" oninput="updateTitle('${id}',this.value)" /></div>
+        <div class="field"><label>Position *</label><input type="text" id="${id}-pos" value="${esc(d.position)}" placeholder="Co-Founder & CTO" /></div>
+        <div class="field"><label>Start date</label><input type="text" id="${id}-start" value="${esc(d.start_date)}" placeholder="2023-06" /></div>
+        <div class="field"><label>End date</label><input type="text" id="${id}-end" value="${esc(d.end_date)}" placeholder="present" /></div>
+        <div class="field span-2"><label>Location</label><input type="text" id="${id}-loc" value="${esc(d.location)}" placeholder="San Francisco, CA" /></div>
+      </div>
+      <div class="field"><label>Highlights</label>${makeHighlights(id, d.highlights)}</div>
+    `);
+  }
+
+  /* Projects */
+  function addProject(d = {}) {
+    const id = nextId('proj');
+    addEntry('projects-list', id, d.name || 'New project', `
+      <div class="field-grid">
+        <div class="field span-2"><label>Project name *</label><input type="text" id="${id}-name" value="${esc(d.name)}" placeholder="FlashInfer" oninput="updateTitle('${id}',this.value)" /></div>
+        <div class="field"><label>Start date</label><input type="text" id="${id}-start" value="${esc(d.start_date)}" placeholder="2023-01" /></div>
+        <div class="field"><label>End date</label><input type="text" id="${id}-end" value="${esc(d.end_date)}" placeholder="present" /></div>
+        <div class="field span-2"><label>Summary</label><input type="text" id="${id}-sum" value="${esc(d.summary)}" placeholder="One-line description of the project..." /></div>
+      </div>
+      <div class="field"><label>Highlights</label>${makeHighlights(id, d.highlights)}</div>
+    `);
+  }
+
+  /* Publications */
+  function addPublication(d = {}) {
+    const id = nextId('pub');
+    addEntry('publications-list', id, d.title || 'New publication', `
+      <div class="field-grid">
+        <div class="field span-2"><label>Title *</label><input type="text" id="${id}-title" value="${esc(d.title)}" placeholder="Paper title..." oninput="updateTitle('${id}',this.value)" /></div>
+        <div class="field span-2"><label>Authors (comma-separated; wrap yourself in *asterisks*)</label><input type="text" id="${id}-authors" value="${esc((d.authors||[]).join(', '))}" placeholder="*John Doe*, Jane Smith, Bob Lee" /></div>
+        <div class="field"><label>Journal / Venue</label><input type="text" id="${id}-journal" value="${esc(d.journal)}" placeholder="NeurIPS 2023" /></div>
+        <div class="field"><label>Date</label><input type="text" id="${id}-date" value="${esc(d.date)}" placeholder="2023-07" /></div>
+        <div class="field"><label>DOI</label><input type="text" id="${id}-doi" value="${esc(d.doi)}" placeholder="10.1234/..." /></div>
+        <div class="field"><label>URL</label><input type="url" id="${id}-url" value="${esc(d.url)}" placeholder="https://..." /></div>
+      </div>
+    `);
+  }
+
+  /* Skills */
+  function addSkill(d = {}) {
+    const id = nextId('sk');
+    addEntry('skills-list', id, d.label || 'New skill group', `
+      <div class="field-grid">
+        <div class="field"><label>Label *</label><input type="text" id="${id}-lbl" value="${esc(d.label)}" placeholder="Languages" oninput="updateTitle('${id}',this.value)" /></div>
+        <div class="field"><label>Details</label><input type="text" id="${id}-det" value="${esc(d.details)}" placeholder="Python, C++, Rust, Julia" /></div>
+      </div>
+    `);
+  }
+
+  /* Honors */
+  function addHonor(d = {}) {
+    const id = nextId('hon');
+    addEntry('honors-list', id, d.bullet || 'New honor', `
+      <div class="field-grid cols-1">
+        <div class="field"><label>Honor / Award *</label><input type="text" id="${id}-txt" value="${esc(d.bullet)}" placeholder="Forbes 30 Under 30 (2024)" oninput="updateTitle('${id}',this.value)" /></div>
+      </div>
+    `);
+  }
+
+  /* Patents */
+  function addPatent(d = {}) {
+    const id = nextId('pat');
+    addEntry('patents-list', id, d.number || 'New patent', `
+      <div class="field-grid cols-1">
+        <div class="field"><label>Patent name + number *</label><input type="text" id="${id}-num" value="${esc(d.number)}" placeholder="Adaptive Quantization... (US Patent 11,234,567)" oninput="updateTitle('${id}',this.value)" /></div>
+      </div>
+    `);
+  }
+
+  /* Talks */
+  function addTalk(d = {}) {
+    const id = nextId('talk');
+    addEntry('talks-list', id, d.reversed_number || 'New talk', `
+      <div class="field-grid cols-1">
+        <div class="field"><label>Talk title and venue *</label><input type="text" id="${id}-txt" value="${esc(d.reversed_number)}" placeholder="Scaling Laws for Efficient Inference — Stanford HAI (2024)" oninput="updateTitle('${id}',this.value)" /></div>
+      </div>
+    `);
+  }
+
+  /* Build YAML */
+  function yamlVal(s) {
+    if (!s || s === 'null') return 'null';
+    if (/[:#{}\[\],&*?|<>=!%@`]/.test(s) || s.startsWith(' ') || s.startsWith("'") || s.startsWith('"')) {
+      return "'" + s.replace(/'/g, "''") + "'";
+    }
+    return s;
+  }
+
+  function buildYaml() {
+    const theme = document.querySelector('input[name="theme"]:checked')?.value || 'classic';
+    let y = `# yaml-language-server: $schema=https://raw.githubusercontent.com/rendercv/rendercv/refs/tags/v2.7/schema.json\n`;
+    y += `cv:\n`;
+    y += `  name: ${yamlVal(fi('cv-name') || resumeName)}\n`;
+    y += `  headline: ${yamlVal(fi('cv-headline'))}\n`;
+    y += `  location: ${yamlVal(fi('cv-location'))}\n`;
+    y += `  email: ${yamlVal(fi('cv-email'))}\n`;
+    y += `  phone: ${yamlVal(fi('cv-phone'))}\n`;
+    y += `  website: ${yamlVal(fi('cv-website'))}\n`;
+
+    const li = fi('cv-linkedin'), gh = fi('cv-github');
+    if (li || gh) {
+      y += `  social_networks:\n`;
+      if (li) y += `    - network: LinkedIn\n      username: ${li}\n`;
+      if (gh) y += `    - network: GitHub\n      username: ${gh}\n`;
+    }
+
+    y += `  sections:\n`;
+
+    const eduCards = document.querySelectorAll('[id^="entry-edu_"]');
+    if (eduCards.length) {
+      y += `    education:\n`;
+      eduCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        y += `      - institution: ${yamlVal(fi(id+'-inst'))}\n`;
+        y += `        area: ${yamlVal(fi(id+'-area'))}\n`;
+        y += `        degree: ${yamlVal(fi(id+'-deg'))}\n`;
+        y += `        date:\n`;
+        y += `        start_date: ${yamlVal(fi(id+'-start'))}\n`;
+        y += `        end_date: ${yamlVal(fi(id+'-end'))}\n`;
+        y += `        location: ${yamlVal(fi(id+'-loc'))}\n`;
+        y += `        summary:\n`;
+        const hl = getHighlights(id);
+        if (hl.length) { y += `        highlights:\n`; hl.forEach(h => y += `          - ${yamlVal(h)}\n`); }
+      });
+    }
+
+    const expCards = document.querySelectorAll('[id^="entry-exp_"]');
+    if (expCards.length) {
+      y += `    experience:\n`;
+      expCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        y += `      - company: ${yamlVal(fi(id+'-co'))}\n`;
+        y += `        position: ${yamlVal(fi(id+'-pos'))}\n`;
+        y += `        date:\n`;
+        y += `        start_date: ${yamlVal(fi(id+'-start'))}\n`;
+        y += `        end_date: ${yamlVal(fi(id+'-end'))}\n`;
+        y += `        location: ${yamlVal(fi(id+'-loc'))}\n`;
+        y += `        summary:\n`;
+        const hl = getHighlights(id);
+        if (hl.length) { y += `        highlights:\n`; hl.forEach(h => y += `          - ${yamlVal(h)}\n`); }
+      });
+    }
+
+    const projCards = document.querySelectorAll('[id^="entry-proj_"]');
+    if (projCards.length) {
+      y += `    projects:\n`;
+      projCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        y += `      - name: ${yamlVal(fi(id+'-name'))}\n`;
+        y += `        date:\n`;
+        y += `        start_date: ${yamlVal(fi(id+'-start'))}\n`;
+        y += `        end_date: ${yamlVal(fi(id+'-end'))}\n`;
+        y += `        location:\n`;
+        y += `        summary: ${yamlVal(fi(id+'-sum'))}\n`;
+        const hl = getHighlights(id);
+        if (hl.length) { y += `        highlights:\n`; hl.forEach(h => y += `          - ${yamlVal(h)}\n`); }
+      });
+    }
+
+    const pubCards = document.querySelectorAll('[id^="entry-pub_"]');
+    if (pubCards.length) {
+      y += `    publications:\n`;
+      pubCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        const authors = fi(id+'-authors').split(',').map(s => s.trim()).filter(Boolean);
+        y += `      - title: ${yamlVal(fi(id+'-title'))}\n`;
+        if (authors.length) { y += `        authors:\n`; authors.forEach(a => y += `          - ${yamlVal(a)}\n`); }
+        y += `        summary:\n`;
+        y += `        doi: ${yamlVal(fi(id+'-doi'))}\n`;
+        y += `        url: ${yamlVal(fi(id+'-url'))}\n`;
+        y += `        journal: ${yamlVal(fi(id+'-journal'))}\n`;
+        y += `        date: ${yamlVal(fi(id+'-date'))}\n`;
+      });
+    }
+
+    const skCards = document.querySelectorAll('[id^="entry-sk_"]');
+    if (skCards.length) {
+      y += `    skills:\n`;
+      skCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        y += `      - label: ${yamlVal(fi(id+'-lbl'))}\n`;
+        y += `        details: ${yamlVal(fi(id+'-det'))}\n`;
+      });
+    }
+
+    const honCards = document.querySelectorAll('[id^="entry-hon_"]');
+    if (honCards.length) {
+      y += `    selected_honors:\n`;
+      honCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        y += `      - bullet: ${yamlVal(fi(id+'-txt'))}\n`;
+      });
+    }
+
+    const patCards = document.querySelectorAll('[id^="entry-pat_"]');
+    if (patCards.length) {
+      y += `    patents:\n`;
+      patCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        y += `      - number: ${yamlVal(fi(id+'-num'))}\n`;
+      });
+    }
+
+    const talkCards = document.querySelectorAll('[id^="entry-talk_"]');
+    if (talkCards.length) {
+      y += `    invited_talks:\n`;
+      talkCards.forEach(c => {
+        const id = c.id.replace('entry-', '');
+        y += `      - reversed_number: ${yamlVal(fi(id+'-txt'))}\n`;
+      });
+    }
+
+    y += `design:\n  theme: ${theme}\n`;
+    y += `locale:\n  language: english\n`;
+    y += `settings:\n  current_date: today\n`;
+    return y;
+  }
+
+  async function generateResume() {
+    if (!resumeName) { showStatus('Set a resume name first.', 'error'); return; }
+    const yaml_content = buildYaml();
+    const overwrite = document.getElementById('overwrite-check').checked;
+
+    document.getElementById('loading-overlay').classList.add('show');
+    document.getElementById('step-2').classList.remove('active');
+    document.getElementById('step-2').classList.add('done');
+    document.getElementById('step-3').classList.add('active');
+
+    try {
+      const res = await fetch(joinApi('/resumes'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: resumeName, yaml_content, overwrite }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus('Error: ' + (data.detail || 'Unknown error.'), 'error');
+        document.getElementById('step-3').classList.remove('active');
+        return;
+      }
+      renderDownloads(data.downloads);
+      document.getElementById('step-3').classList.remove('active');
+      document.getElementById('step-3').classList.add('done');
+      document.getElementById('step-4').classList.add('active');
+      showStatus('Resume generated!', 'success');
+    } catch (err) {
+      showStatus('Network error: ' + err.message, 'error');
+      document.getElementById('step-3').classList.remove('active');
+      document.getElementById('step-2').classList.add('active');
+    } finally {
+      document.getElementById('loading-overlay').classList.remove('show');
+    }
+  }
+
+  function renderDownloads(downloads) {
+    const labels = { pdf: 'PDF Document', yaml: 'YAML Source', md: 'Markdown', html: 'HTML Page', typ: 'Typst Source' };
+    const panel = document.getElementById('downloads-panel');
+    const links = document.getElementById('download-links');
+    links.innerHTML = '';
+    Object.entries(downloads).forEach(([key, url]) => {
+      if (key === 'png' && Array.isArray(url)) {
+        url.forEach((u, i) => links.insertAdjacentHTML('beforeend',
+          `<a class="download-link" href="${normalizeDownloadUrl(u)}" target="_blank"><span>Preview — page ${i+1}</span><span class="dl-ext">png</span></a>`));
+      } else if (typeof url === 'string') {
+        links.insertAdjacentHTML('beforeend',
+          `<a class="download-link" href="${normalizeDownloadUrl(url)}" target="_blank"><span>${labels[key] || key}</span><span class="dl-ext">${key}</span></a>`);
+      }
+    });
+    panel.classList.add('show');
+  }
+
+  function loadSample() {
+    document.getElementById('cv-name').value = 'John Doe';
+    document.getElementById('cv-location').value = 'San Francisco, CA';
+    document.getElementById('cv-email').value = 'john.doe@email.com';
+    document.getElementById('cv-website').value = 'https://rendercv.com/';
+    document.getElementById('cv-linkedin').value = 'rendercv';
+    document.getElementById('cv-github').value = 'rendercv';
+    addEducation({ institution: 'Princeton University', area: 'Computer Science', degree: 'PhD', start_date: '2018-09', end_date: '2023-05', location: 'Princeton, NJ', highlights: ['Thesis: Efficient Neural Architecture Search for Resource-Constrained Deployment', 'Advisor: Prof. Sanjeev Arora', 'NSF Graduate Research Fellowship, Siebel Scholar (Class of 2022)'] });
+    addEducation({ institution: 'Boğaziçi University', area: 'Computer Engineering', degree: 'BS', start_date: '2014-09', end_date: '2018-06', location: 'Istanbul, Türkiye', highlights: ['GPA: 3.97/4.00, Valedictorian', 'Fulbright Scholarship recipient for Graduate Studies'] });
+    addExperience({ company: 'Nexus AI', position: 'Co-Founder & CTO', start_date: '2023-06', end_date: 'present', location: 'San Francisco, CA', highlights: ['Built foundation model infrastructure serving 2M+ monthly API requests with 99.97% uptime', 'Raised $18M Series A led by Sequoia Capital, with participation from a16z and Founders Fund', 'Scaled engineering team from 3 to 28 across ML research, platform, and applied AI divisions'] });
+    addExperience({ company: 'NVIDIA Research', position: 'Research Intern', start_date: '2022-05', end_date: '2022-08', location: 'Santa Clara, CA', highlights: ['Designed sparse attention mechanism reducing transformer memory footprint by 4.2x', 'Co-authored paper accepted at NeurIPS 2022 (spotlight presentation, top 5% of submissions)'] });
+    addProject({ name: 'FlashInfer', start_date: '2023-01', end_date: 'present', summary: 'Open-source library for high-performance LLM inference kernels', highlights: ['Achieved 2.8x speedup over baseline attention implementations on A100 GPUs', 'Adopted by 3 major AI labs, 8,500+ GitHub stars, 200+ contributors'] });
+    addPublication({ title: 'Sparse Mixture-of-Experts at Scale: Efficient Routing for Trillion-Parameter Models', authors: ['*John Doe*', 'Sarah Williams', 'David Park'], journal: 'NeurIPS 2023', date: '2023-07', doi: '10.1234/neurips.2023.1234' });
+    addSkill({ label: 'Languages', details: 'Python, C++, CUDA, Rust, Julia' });
+    addSkill({ label: 'ML Frameworks', details: 'PyTorch, JAX, TensorFlow, Triton, ONNX' });
+    addSkill({ label: 'Infrastructure', details: 'Kubernetes, Ray, distributed training, AWS, GCP' });
+    addHonor({ bullet: 'MIT Technology Review 35 Under 35 Innovators (2024)' });
+    addHonor({ bullet: 'Forbes 30 Under 30 in Enterprise Technology (2024)' });
+    addHonor({ bullet: 'Google PhD Fellowship in Machine Learning (2020 – 2023)' });
+    addPatent({ number: 'Adaptive Quantization for Neural Network Inference on Edge Devices (US Patent 11,234,567)' });
+    addPatent({ number: 'Dynamic Sparsity Patterns for Efficient Transformer Attention (US Patent 11,345,678)' });
+    addTalk({ reversed_number: 'Scaling Laws for Efficient Inference — Stanford HAI Symposium (2024)' });
+    addTalk({ reversed_number: 'Building AI Infrastructure for the Next Decade — TechCrunch Disrupt (2024)' });
+    showStatus('Sample data loaded!', 'success');
+  }
+
+  document.getElementById('resume-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') setName(); });
+</script>
+</body>
+</html>
